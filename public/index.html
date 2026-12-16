@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e9ebe3" />
+    <title>Eye Catcher</title>
+    <script>document.documentElement.classList.add("ink-game"); document.documentElement.classList.toggle("eyepod-embed", new URLSearchParams(location.search).get("embed") === "eyepod");</script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <filter id="splash-ink-contrast" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values=".78 0 0 0 .10353  0 .78 0 0 .05263  0 0 .78 0 .08541  0 0 0 1 0"/>
+      </filter>
+    </svg>
+    <main class="page-shell">
+      <header class="site-header">
+        <h1>EYE CATCHER</h1>
+        <a href="https://iainmannix.com/" aria-label="Iain Mannix homepage">← IAINMANNIX.COM</a>
+      </header>
+
+      <section class="game-shell" aria-label="Eye Catcher game">
+        <div class="game-field" id="game-field">
+          <canvas id="game-canvas" tabindex="0" aria-label="Game area. Move with arrow keys, A and D, or drag across the game."></canvas>
+
+          <span class="slow-indicator hidden" id="slow-indicator" aria-live="off"></span>
+          <div class="hud" id="hud">
+            <span class="lives" id="lives"></span>
+            <span class="score"><span class="sr-only">Eyes caught </span><span id="score">00</span><span class="score-eyecon" aria-hidden="true"></span></span>
+          </div>
+
+          <section class="overlay start-overlay" id="start-overlay">
+            <div class="overlay-card start-layout">
+              <img class="title-art ink-art" src="./assets/eye-catcher-title-ink.webp" alt="Eye Catcher" />
+              <img class="start-player-art ink-art" src="./assets/eye-catcher-splash-ink.webp" alt="" />
+              <div class="menu-actions">
+                <button id="start-button" type="button" disabled>LOADING…</button>
+                <button id="controls-button" type="button">GUIDE</button>
+              </div>
+              <small class="art-credit">ART BY <a href="https://www.instagram.com/spiders.n.ciders/" target="_blank" rel="noopener noreferrer">SPIDERS.N.CIDERS</a></small>
+            </div>
+          </section>
+
+          <section class="overlay controls-overlay hidden" id="controls-overlay" role="dialog" aria-modal="true" aria-label="Game guide">
+            <div class="overlay-card guide-panel">
+              <button class="guide-close" id="close-controls-button" type="button" aria-label="Close guide" title="Close guide">×</button>
+              <img class="guide-title-art ink-art" src="./assets/eye-catcher-title-ink.webp" alt="Eye Catcher" />
+              <div class="guide-copy" aria-label="How to play Eye Catcher">
+                <p>Catch eyes, avoid glitches.</p>
+                <p>Grab an hourglass to slow the fall briefly.</p>
+                <p>Catch a rare heart to restore one life.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="overlay pause-overlay hidden" id="pause-overlay" role="dialog" aria-modal="true" aria-label="Game paused">
+            <div class="overlay-card">
+              <img class="title-art pause-title-art ink-art" src="./assets/eye-catcher-title-ink.webp" alt="Eye Catcher" />
+              <div class="menu-actions">
+                <button id="resume-button" type="button">RESUME</button>
+                <button id="restart-from-pause-button" type="button">RESTART</button>
+                <button id="exit-from-pause-button" type="button">EXIT</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="overlay result-overlay hidden" id="game-over-overlay" role="dialog" aria-modal="true" aria-label="Game over">
+            <div class="overlay-card">
+              <img class="title-art result-title-art ink-art" src="./assets/eye-catcher-title-ink.webp" alt="Eye Catcher" />
+              <div class="result-portrait" aria-hidden="true">
+                <img class="result-head ink-art" src="./assets/player-blink-ink.webp" alt="" />
+                <span class="result-star star-one"></span>
+                <span class="result-star star-two"></span>
+                <span class="result-star star-three"></span>
+              </div>
+              <div class="menu-actions">
+                <button id="play-again-button" type="button">TRY AGAIN</button>
+                <button id="exit-from-result-button" type="button">EXIT</button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

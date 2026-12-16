@@ -1,0 +1,89 @@
+name: Game checks
+
+on:
+  pull_request:
+    paths:
+      - 'public/**'
+      - 'assets/**'
+      - 'tests/**'
+      - '.github/workflows/game-checks.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check syntax and embedded game assets
+        run: |
+          node --check public/game.js
+          node --check public/config.js
+          node --check public/spawnRules.mjs
+          node --test tests/*.test.mjs
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          const js = readFileSync('public/game.js', 'utf8');
+          const html = readFileSync('public/index.html', 'utf8');
+          const css = readFileSync('public/styles.css', 'utf8');
+          const config = readFileSync('public/config.js', 'utf8');
+          assert.match(html, /embed=eyepod|eyepod-embed/);
+          assert.match(css, /\.eyepod-embed/);
+          assert.match(js, /renderLives\(\)/);
+          assert.match(js, /requestAnimationFrame\(frame\)/);
+          assert.match(js, /cancelAnimationFrame\(state\.raf\)/);
+          assert.doesNotMatch(config, /heartHazard\s*:/, 'Use cached original heart sprite, no newer artwork');
+          assert.doesNotMatch(js, /makeHazardHeart/, 'No falling heart hazard sprite');
+          assert.doesNotMatch(js, /ART\.heartHazard/);
+          assert.doesNotMatch(config, /heartHazardChance/, 'No heart hazard probability');
+          assert.doesNotMatch(js, /isHeartRestoreMilestone/);
+          assert.doesNotMatch(config, /collectibleChance/, 'No random eye streaks');
+          assert.match(js, /nextDropKind\(state\.glitchesSinceEye, state\.score\)/);
+          assert.match(js, /state\.items\.length >= activeDropLimit/, 'Scale the number of drops to the screen');
+          assert.match(js, /spawnIntervalMs\(state\.score, state\.width, state\.height\)/);
+          assert.doesNotMatch(js, /Math\.random\(\) < CONFIG\.collectibleChance/);
+          assert.doesNotMatch(html, /stopwatch/, 'Endless Eye Catcher has no timer');
+          assert.match(html, /menu-actions/);
+          assert.match(html, /class="score-eyecon"/);
+          assert.match(html, /start-player-art/);
+          assert.match(html, />GUIDE<\/button>/);
+          assert.doesNotMatch(html, /Pick up where you left off|READY TO PLAY\?/);
+          assert.match(js, /scoreLabel\.textContent = String\(state\.score\)/);
+          assert.match(css, /\.hud \.score, \.hud \.lives \{ color: var\(--primary\)/);
+          assert.doesNotMatch(html, /start-eye-art|id="pause-button"/);
+          assert.match(js, /return \[key, image\]/);
+          assert.match(js, /activeDropLimit\(state\.width, state\.height, state\.score\)/);
+          assert.doesNotMatch(html, /IAIN MANNIX \/ ARCADE/);
+          assert.doesNotMatch(html, /broken hearts/i);
+          assert.match(css, /\.score \{[^}]*color: var\(--primary\)/);
+          assert.match(css, /animation: start-bob/);
+          assert.doesNotMatch(css, /sky-night\.webp/);
+          assert.match(html, /class="guide-copy"/);
+          assert.match(html, /class="guide-close"/);
+          assert.match(html, /Grab an hourglass to slow the fall briefly\./);
+          assert.match(html, /Catch eyes, avoid glitches\./);
+          assert.doesNotMatch(html, /menu-controls|controls-title|<dt>/);
+          assert.match(css, /\.score #score \{ font-family: "LT Galaxy"/);
+          assert.match(css, /\.overlay-card/);
+          assert.match(css, /\.eyepod-embed \.menu-actions/);
+
+          assert.match(css, /\.ink-game \.controls-overlay \.guide-panel/);
+          assert.match(css, /\.ink-game \.controls-overlay \.guide-copy/);
+          assert.doesNotMatch(html, /<table class="guide-table"/);
+          assert.doesNotMatch(js, /ditherOriginalAsset|getImageData|putImageData|toDataURL/);
+          assert.doesNotMatch(js, /function prepareScreenInkArtwork\(/);
+          assert.doesNotMatch(js, /tintGlitch\(/);
+          const eyecon = readFileSync('public/assets/eyecon-official.webp');
+          assert.equal(eyecon.toString('ascii', 0, 4), 'RIFF');
+          assert.equal(eyecon.toString('ascii', 8, 12), 'WEBP');
+          assert.ok(eyecon.length < 25000, 'Keep the exact official eye asset compact');
+          assert.match(js, /shouldSpawnSlowTime\(/);
+          assert.doesNotMatch(js, /pendingTimePowerUps|score % 15/);
+          assert.match(js, /state\.slowTimeRemainingMs = CONFIG\.slowTimeDurationMs/);
+          assert.match(js, /state\.sparkleUntil = performance\.now\(\) \+ 1600/);
+          const wordFn = js.match(/function makeWordGlitch\(word\) \{([\s\S]*?)\n\}/)?.[1];
+          assert.ok(wordFn);
+          assert.doesNotMatch(wordFn, /fillRect\(/, 'Letter sprites are transparent');
+          NODE
