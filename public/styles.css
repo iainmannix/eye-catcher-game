@@ -46,11 +46,11 @@ button { cursor: pointer; }
 .overlay { --menu-button-width: min(54cqw, 170px); position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; padding: 12px; overflow: hidden; background: rgba(231,128,181,.12); text-align: center; }
 .overlay h2 { margin: 0; color: var(--primary); font-size: clamp(1.05rem, 3vw, 1.55rem); font-weight: 600; letter-spacing: .07em; }
 .overlay small { position: static; color: var(--primary); font-size: .56rem; letter-spacing: .09em; }
-.title-art { display: block; width: min(64%, 240px); max-height: 75px; object-fit: contain; image-rendering: auto; }
+.title-art { display: block; width: min(64%, 240px); max-height: 75px; object-fit: contain; image-rendering: pixelated; }
 .splash-art { display: block; width: min(38%, 130px); max-height: 115px; object-fit: contain; image-rendering: auto; }
-.result-portrait { position: relative; display: grid; place-items: center; width: var(--menu-button-width); height: clamp(54px, 22cqh, 125px); margin-bottom: clamp(12px, 5cqh, 30px); }
-.eyepod-embed .result-portrait { height: min(20cqh, 84px); margin-bottom: clamp(8px, 5cqh, 24px); }
-.result-head { display: block; width: min(78%, 130px); height: 100%; object-fit: contain; }
+.result-portrait { position: relative; display: flex; justify-content: center; width: var(--menu-button-width); height: clamp(54px, 22cqh, 125px); margin-bottom: clamp(12px, 5cqh, 30px); }
+.eyepod-embed .result-portrait { height: min(26cqh, 116px); margin-bottom: clamp(8px, 5cqh, 24px); }
+.result-head { display: block; width: min(78%, 130px); height: 100%; object-fit: contain; image-rendering: pixelated; }
 .result-star {
   position: absolute; width: clamp(5px, 2cqw, 9px); aspect-ratio: 1;
   background: var(--primary); pointer-events: none;
@@ -61,7 +61,7 @@ button { cursor: pointer; }
 .star-two { top: 43%; right: 5%; animation-delay: -.9s; }
 .star-three { bottom: 9%; left: 8%; animation-delay: -1.8s; }
 @keyframes pixel-twinkle { 0%, 24%, 100% { opacity: 0; } 8% { opacity: .65; } 16% { opacity: .35; } }
-.start-player-art { display: block; width: min(48cqw, 240px); max-height: 46cqh; aspect-ratio: 1; object-fit: contain; image-rendering: auto; animation: start-bob 2s ease-in-out infinite; }
+.start-player-art { display: block; width: min(48cqw, 240px); max-height: 46cqh; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; animation: start-bob 2s ease-in-out infinite; }
 @keyframes start-bob { 0%,100% { transform: translateY(3px); } 50% { transform: translateY(-9px); } }
 .start-overlay .start-layout { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: center; justify-items: center; gap: clamp(3px, 1.5cqh, 15px); width: 100%; height: 100%; max-width: 100%; max-height: 100%; padding: clamp(6px, 2cqw, 22px); padding-bottom: clamp(30px, 6cqh, 50px); overflow: hidden; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .start-layout .title-art { width: min(72cqw, 370px); max-height: min(29cqh, 170px); }
@@ -141,7 +141,7 @@ html.eyepod-embed, html.eyepod-embed body { width:100%;height:100%;min-height:0;
 
 .eyepod-embed .overlay { --menu-button-width: min(52cqw, 155px); padding:4px;gap:3px;align-content:center;overflow:hidden;backdrop-filter:none; }
 .eyepod-embed .overlay h2 { font-size:clamp(10px,6vw,16px);letter-spacing:.04em; }
-.eyepod-embed .title-art { width:min(67%,110px);max-height:27%;object-fit:contain;image-rendering:auto; }
+.eyepod-embed .title-art { width:min(67%,110px);max-height:27%;object-fit:contain;image-rendering:pixelated; }
 .eyepod-embed .splash-art { width:min(40%,80px);max-height:34%;object-fit:contain;animation:none;image-rendering:auto; }
 .eyepod-embed .overlay button { min-width:0;min-height:24px;padding:3px 7px;font-size:9px;letter-spacing:0; }
 .eyepod-embed .actions { gap:4px; }
