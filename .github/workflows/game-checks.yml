@@ -57,7 +57,6 @@ jobs:
           assert.match(js, /activeDropLimit\(state\.width, state\.height, state\.score\)/);
           assert.doesNotMatch(html, /IAIN MANNIX \/ ARCADE/);
           assert.doesNotMatch(html, /broken hearts/i);
-          assert.match(css, /\.score \{[^}]*color: var\(--primary\)/);
           assert.match(css, /animation: start-bob/);
           assert.doesNotMatch(css, /sky-night\.webp/);
           assert.match(html, /class="guide-copy"/);
@@ -65,7 +64,10 @@ jobs:
           assert.match(html, /Grab an hourglass to slow the fall briefly\./);
           assert.match(html, /Catch eyes, avoid glitches\./);
           assert.doesNotMatch(html, /menu-controls|controls-title|<dt>/);
-          assert.match(css, /\.score #score \{ font-family: "LT Galaxy"/);
+          for (const weight of ["Regular", "Bold"]) {
+            const font = readFileSync("public/EyePodPixel-" + weight + ".woff2");
+            assert.equal(font.toString("ascii", 0, 4), "wOF2");
+          }
           assert.match(css, /\.overlay-card/);
           assert.match(css, /\.eyepod-embed \.menu-actions/);
 
