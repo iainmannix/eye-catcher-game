@@ -235,7 +235,7 @@ test("game menus retain their artwork, controls and compact layout", () => {
   assert.match(source, /const renderScale = Math\.min\(\.65/);
   assert.doesNotMatch(source, /pendingTimePowerUps|score % 15/);
   const wordFn = source.match(/function makeWordGlitch\(word\) \{([\s\S]*?)\n\}/)?.[1];
-  assert.ok(wordFn, "LT Galaxy word sprite helper exists");
+  assert.ok(wordFn, "Word sprite helper exists");
   assert.doesNotMatch(wordFn, /fillRect\(/, "Word glitches must have transparent backgrounds");
   assert.match(html, />GUIDE<\/button>/);
   assert.match(html, /class="guide-title-art ink-art" src="\.\/assets\/eye-catcher-title-ink\.webp"/);
@@ -243,18 +243,17 @@ test("game menus retain their artwork, controls and compact layout", () => {
   assert.doesNotMatch(html, /id="controls-title"|class="menu-controls"|<dt>/);
   assert.doesNotMatch(html, /Pick up where you left off|READY TO PLAY\?/);
   const css = readFileSync("public/styles.css", "utf8");
-  assert.match(css, /\.score #score \{ font-family: "LT Galaxy"/);
+  assert.match(source, /document\.fonts\.load\(glitchFont\)/);
+  assert.match(source, /const glitchFont = '700 24px "EyePod Pixel"'/);
   const stackedMenus = css.match(/(?:^|\n)\.menu-actions \{([^}]*)\}/)?.[1];
   assert.ok(stackedMenus, "menu controls share one layout rule");
-  assert.match(stackedMenus, /display: grid; grid-auto-flow: row;/);
+  assert.match(stackedMenus, /display: grid;/);
   assert.match(stackedMenus, /justify-items: center;/);
-  assert.match(stackedMenus, /gap: 1px;/, "all stacked links use close-set menu rhythm");
-  assert.match(css, /\.menu-actions button \{ min-height: 32px; padding: 5px 12px; line-height: 1\.15; \}/,
-    "readable touch targets remain at normal screen sizes");
-  assert.match(css, /\.eyepod-embed \.menu-actions \{ gap: 0; \}/,
-    "compact EyePod menus have no extra space between rows");
-  assert.match(css, /\.eyepod-embed \.start-layout \.menu-actions button \{[^}]*min-height: clamp\(21px, 6cqh, 30px\)/,
-    "start controls do not grow overly tall on EyePod");
+  assert.match(css, /\.menu-actions button \{[^}]*min-height: clamp\(26px, 10cqh, 54px\)/,
+    "buttons scale with the height of the playfield");
+  assert.match(css, /\.eyepod-embed \.menu-actions \{ gap: clamp\(3px, 1cqh, 6px\)/);
+  assert.match(css, /\.start-layout \.menu-actions \{ grid-area: 1 \/ 2 \/ 3;/,
+    "short landscape screens keep the controls beside the artwork");
   assert.doesNotMatch(stackedMenus, /display: flex|flex-wrap/);
   assert.match(css, /\.controls-overlay \.guide-panel \{[\s\S]*?position: relative/);
   assert.match(css, /animation: start-bob/);

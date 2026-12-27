@@ -67,26 +67,28 @@ test("Guide displays all three instructions in the same outer frame", () => {
   assert.doesNotMatch(guide, /<p><strong>/);
   assert.doesNotMatch(guide, /<table|<tr|<th|<td/);
   assert.doesNotMatch(css, /\.guide-table/);
-  assert.match(css, /\.ink-game\.eyepod-embed \.controls-overlay \.guide-panel \{[^}]*border: 1px solid rgba\(120,61,99,\.65\)/);
-  assert.match(css, /\.ink-game \.controls-overlay \.guide-copy,[\s\S]*?border: 0;/);
-  assert.match(css, /text-shadow: none/);
+  assert.match(css, /\.guide-panel \{[^}]*border: 1px solid rgba\(120,61,99,\.65\)/);
+  assert.doesNotMatch(css, /\.guide-copy \{[^}]*border:|text-shadow:/);
+  for (const sprite of ["eye-collectible-motion", "time-power-up-shimmer", "heart-pickup-shimmer"]) {
+    assert.ok(css.includes(sprite + "-ink.webp"), sprite);
+  }
   assert.match(js, /const heartSprite = makeFullHeart\(\)/);
   assert.doesNotMatch(js, /context\.shadowBlur/);
 });
 
 
 test("Guide title and text are centered independently of the unboxed X", () => {
-  assert.match(css, /\.ink-game \.controls-overlay \.guide-title-art,[\s\S]*?\{[^}]*justify-self: center;[^}]*margin: 0 auto;/);
+  assert.match(css, /\.overlay-card \{[^}]*place-items: center;/);
+  assert.match(css, /\.overlay \{[^}]*text-align: center;/);
   assert.doesNotMatch(css, /margin-right:\s*(?:34px|25px)/);
-  assert.match(css, /\.ink-game \.controls-overlay \.guide-copy,[\s\S]*?\{[^}]*align-items: center;[^}]*text-align: center;/);
-  assert.match(css, /\.ink-game\.eyepod-embed \.controls-overlay button\.guide-close\.is-eyepod-selected \{[^}]*background: var\(--primary\);[^}]*color: var\(--secondary\);[^}]*border: 0;/);
-  assert.match(css, /background: transparent;\s*border: 0;\s*border-radius: 0;\s*color: #783d63;\s*text-shadow: none;\s*box-shadow: none;/);
+  assert.match(css, /\.guide-close \{[^}]*position: absolute;[^}]*background: transparent;\s*border: 0;/);
+  assert.match(html, /class="guide-close"[^>]*>\s*<svg[^>]*>\s*<path fill="currentColor"/);
 });
 
 
 test("only Spiders.n.ciders is a clickable, non-underlined Instagram credit", () => {
   assert.match(html, /<small class="art-credit">ART BY <a href="https:\/\/www\.instagram\.com\/spiders\.n\.ciders\/" target="_blank" rel="noopener noreferrer">SPIDERS\.N\.CIDERS<\/a><\/small>/);
-  assert.match(css, /\.ink-game \.start-overlay \.art-credit a:focus-visible \{[^}]*pointer-events: auto;[^}]*text-decoration: none;/);
+  assert.match(css, /\.art-credit a \{[^}]*text-decoration: none;/);
 });
 
 test("result stars use a clipped twinkle animation", () => {
@@ -95,18 +97,23 @@ test("result stars use a clipped twinkle animation", () => {
   assert.match(css, /\.result-star \{[\s\S]*?clip-path: polygon\(/);
   assert.match(css, /animation: pixel-twinkle 2\.8s steps\(1, end\) infinite/);
   assert.doesNotMatch(css, /\.result-star::(?:before|after)/);
-  assert.match(css, /\.eyepod-embed \.result-portrait \{[^}]*margin-bottom: clamp\(8px, 5cqh, 24px\)/);
+  assert.match(css, /\.result-portrait \{[^}]*height: min\(23cqh, 116px\)/);
 });
 
 test("EyePod game uses plain paper", () => {
-  assert.match(css, /\.ink-game \.game-field \{ background: #e9ebe3; \}/);
-  assert.doesNotMatch(css, /\.ink-game \.game-field \{[^}]*background-image/);
+  assert.match(css, /\.game-field \{[^}]*background: var\(--secondary\);/);
+  assert.doesNotMatch(css, /\.game-field \{[^}]*background-image/);
 });
 
 test("embedded selection uses persistent inverted ink rather than iframe focus", () => {
-  assert.match(css, /button\.is-eyepod-selected:not\(:disabled\) \{[^}]*background: #783d63;[^}]*color: #e9ebe3;/);
-  assert.match(css, /\.ink-game \.start-player-art \{ filter: url\(#splash-ink-contrast\); \}/);
-  assert.match(html, /id="splash-ink-contrast" color-interpolation-filters="sRGB"/);
+  assert.match(css, /button\.is-eyepod-selected:not\(:disabled\) \{[^}]*background: var\(--primary\);[^}]*color: var\(--secondary\);/);
+});
+
+test("menus and score use pixel type and unfiltered artwork", () => {
+  assert.match(css, /:root \{[^}]*font:[^;]*"EyePod Pixel"/);
+  assert.doesNotMatch(css + js, /LT Galaxy|Arial/);
+  assert.doesNotMatch(css + html, /filter:|<filter\b|feColorMatrix/);
+  assert.match(css, /\.ink-art[^{]*\{ image-rendering: pixelated;/);
 });
 
 test("score numerals and eye icon scale with the existing HUD heart unit", () => {
