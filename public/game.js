@@ -107,9 +107,8 @@ function makeHeartSprite(outline = false) {
   const ctx = sprite.getContext("2d");
   HEART_ROWS.forEach((row, y) => [...row].forEach((pixel, x) => {
     if (pixel !== "#") return;
-    const rim = ![[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].every(([cx, cy]) =>
-      HEART_ROWS[cy]?.[cx] === "#");
-    if (outline && !rim) return;
+    if (outline && HEART_ROWS[y].slice(x - 2, x + 3) === "#####" &&
+        HEART_ROWS[y - 2]?.[x] === "#" && HEART_ROWS[y + 2]?.[x] === "#") return;
     ctx.fillStyle = outline ? "#ad8ca1" :
       y === 3 && (x === 4 || x === 17) ? "#d0bdc9" : "#783d63";
     ctx.fillRect(x, y, 1, 1);
@@ -151,14 +150,16 @@ function loadImage(source) {
   });
 }
 
+const glitchFont = '700 24px "EyePod Pixel"';
+
 function makeWordGlitch(word) {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
-  ctx.font = '15px "LT Galaxy"';
+  ctx.font = glitchFont;
   const width = Math.ceil(ctx.measureText(word).width) + 8;
   canvas.width = width;
   canvas.height = 24;
-  ctx.font = '15px "LT Galaxy"';
+  ctx.font = glitchFont;
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#783d63";
   ctx.fillText(word, 4, 12);
@@ -167,22 +168,22 @@ function makeWordGlitch(word) {
 
 async function loadWordGlitches() {
   if (!document.fonts?.load) return [];
-  await document.fonts.load('13px "LT Galaxy"');
+  await document.fonts.load(glitchFont);
   return ART.glitchWords.map(makeWordGlitch);
 }
 
 async function loadArt() {
   const entries = [
-    ["playerOpen", ART.playerOpen, 96],
-    ["playerBlink", ART.playerBlink, 96],
-    ["collectible", ART.collectible, 42],
-    ["time", ART.slowTime, 48],
-    ["heart", ART.heart, 48],
-    ...ART.hazards.map((source, index) => ["hazard" + index, source, 64]),
+    ["playerOpen", ART.playerOpen],
+    ["playerBlink", ART.playerBlink],
+    ["collectible", ART.collectible],
+    ["time", ART.slowTime],
+    ["heart", ART.heart],
+    ...ART.hazards.map((source, index) => ["hazard" + index, source]),
   ];
   // Start can render while the font loads.
   const wordGlitches = loadWordGlitches().catch(() => []);
-  const loaded = await Promise.all(entries.map(async ([key, source, size]) => {
+  const loaded = await Promise.all(entries.map(async ([key, source]) => {
     const image = await loadImage(source);
     return [key, image];
   }));
@@ -192,7 +193,7 @@ async function loadArt() {
   state.nextBlinkAt = performance.now() + 1800;
   startButton.disabled = false;
   startButton.textContent = "START";
-  if (launcherOrigin) selectMenuButton(startButton);
+  if (launcherOrigin && !startOverlay.inert) selectMenuButton(startButton);
   void wordGlitches.then(words => {
     words.forEach((sprite, index) => { images["hazard" + (ART.hazards.length + index)] = sprite; });
     state.hazardCount = ART.hazards.length + words.length;
@@ -201,7 +202,6 @@ async function loadArt() {
 
 function hideOverlays() {
   selectMenuButton(null);
-  startOverlay.classList.remove("is-guide-blurred");
   startOverlay.inert = false;
   [startOverlay, controlsOverlay, pauseOverlay, gameOverOverlay].forEach((overlay) => overlay.classList.add("hidden"));
 }
@@ -493,7 +493,6 @@ function drawItem(item, now) {
   const hazard = item.kind === "hazard";
   const size = (hazard ? 36 : item.kind === "time" ? 44 : item.kind === "heart" ? 30 : 25) * item.scale;
   const isWord = hazard && item.image.width > item.image.height * 1.6;
-  // Keep LT Galaxy word sprites legible, without stretching them into squares.
   const height = isWord ? size * .65 : size;
   const width = isWord ? Math.min(state.width * .58, height * item.image.width / item.image.height) : size;
   context.save();
@@ -608,6 +607,11 @@ canvas.addEventListener("pointermove", (event) => {
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
+  if (key === " " && event.target?.closest?.("button")) return;
+  if (startOverlay.inert) {
+    if (key === "escape" && !event.repeat) closeGuide();
+    return;
+  }
   if (event.key === "ArrowLeft" || key === "a") {
     event.preventDefault();
     state.keys.left = true;
@@ -621,11 +625,7 @@ window.addEventListener("keydown", (event) => {
     if (event.repeat) return;
     if (state.mode === "running") pauseGame();
     else if (state.mode === "paused") resumeGame();
-    else if (event.key === "Escape" && state.mode === "ready") {
-      if (!controlsOverlay.classList.contains("hidden")) {
-        closeGuide();
-      } else returnToLauncher();
-    }
+    else if (event.key === "Escape" && state.mode === "ready") returnToLauncher();
     else if (event.key !== "Escape" && (state.mode === "ready" || state.mode === "game-over")) resetGame();
   }
 });
@@ -692,7 +692,6 @@ document.querySelector("#play-again-button").addEventListener("click", resetGame
 document.querySelector("#exit-from-result-button").addEventListener("click", exitToStart);
 function closeGuide() {
   controlsOverlay.classList.add("hidden");
-  startOverlay.classList.remove("is-guide-blurred");
   startOverlay.inert = false;
   const button = document.querySelector("#controls-button");
   if (launcherOrigin) selectMenuButton(button);
@@ -700,7 +699,6 @@ function closeGuide() {
 }
 document.querySelector("#controls-button").addEventListener("click", () => {
   startOverlay.inert = true;
-  startOverlay.classList.add("is-guide-blurred");
   controlsOverlay.classList.remove("hidden");
   const button = document.querySelector("#close-controls-button");
   if (launcherOrigin) selectMenuButton(button);
