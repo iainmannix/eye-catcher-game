@@ -9,11 +9,6 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-      <filter id="splash-ink-contrast" color-interpolation-filters="sRGB">
-        <feColorMatrix type="matrix" values=".78 0 0 0 .10353  0 .78 0 0 .05263  0 0 .78 0 .08541  0 0 0 1 0"/>
-      </filter>
-    </svg>
     <main class="page-shell">
       <header class="site-header">
         <h1>EYE CATCHER</h1>
@@ -25,7 +20,7 @@
           <canvas id="game-canvas" tabindex="0" aria-label="Game area. Move with arrow keys, A and D, or drag across the game."></canvas>
 
           <span class="slow-indicator hidden" id="slow-indicator" aria-live="off"></span>
-          <div class="hud" id="hud">
+          <div class="hud is-hidden" id="hud">
             <span class="lives" id="lives"></span>
             <span class="score"><span class="sr-only">Eyes caught </span><span id="score">00</span><span class="score-eyecon" aria-hidden="true"></span></span>
           </div>
@@ -44,7 +39,9 @@
 
           <section class="overlay controls-overlay hidden" id="controls-overlay" role="dialog" aria-modal="true" aria-label="Game guide">
             <div class="overlay-card guide-panel">
-              <button class="guide-close" id="close-controls-button" type="button" aria-label="Close guide" title="Close guide">×</button>
+              <button class="guide-close" id="close-controls-button" type="button" aria-label="Close guide" title="Close guide">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5 5H7V6H8V7H9V8H10V9H11V10H13V9H14V8H15V7H16V6H17V5H19V7H18V8H17V9H16V10H15V11H14V13H15V14H16V15H17V16H18V17H19V19H17V18H16V17H15V16H14V15H13V14H11V15H10V16H9V17H8V18H7V19H5V17H6V16H7V15H8V14H9V13H10V11H9V10H8V9H7V8H6V7H5Z"/></svg>
+              </button>
               <img class="guide-title-art ink-art" src="./assets/eye-catcher-title-ink.webp" alt="Eye Catcher" />
               <div class="guide-copy" aria-label="How to play Eye Catcher">
                 <p>Catch eyes, avoid glitches.</p>
