@@ -122,7 +122,7 @@ canvas, .ink-art, .score-eyecon, .guide-copy p::before { image-rendering: pixela
 @keyframes start-bob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
 
 .art-credit { position: absolute; inset: auto 0 clamp(6px, 1.5cqh, 14px); font-size: clamp(10px, 3.7cqmin, 18px); }
-.art-credit a { text-decoration: none; }
+.art-credit a { padding: .12em .2em; text-decoration: none; }
 
 .menu-actions { display: grid; justify-items: center; gap: clamp(4px, 1cqh, 8px); }
 .eyepod-embed .menu-actions { gap: clamp(3px, 1cqh, 6px); }
@@ -138,6 +138,7 @@ canvas, .ink-art, .score-eyecon, .guide-copy p::before { image-rendering: pixela
 
 .menu-actions button:disabled { cursor: wait; opacity: .65; }
 :root:not(.eyepod-embed) .menu-actions button:is(:hover, :focus-visible):enabled,
+.art-credit a.is-eyepod-selected,
 button.is-eyepod-selected:not(:disabled) {
   background: var(--primary);
   color: var(--secondary);

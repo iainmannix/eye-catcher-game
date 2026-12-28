@@ -285,7 +285,7 @@ function createGame(clock = () => 0, embedded = false) {
       getBoundingClientRect: () => ({ width: 400, height: 620 }),
       setAttribute: noop, replaceChildren: noop, appendChild: noop,
       addEventListener(type, listener) { listeners.set(type, listener); },
-      click() { listeners.get("click")(); },
+      click() { listeners.get("click")({ preventDefault() {} }); },
       focus: noop, setPointerCapture: noop,
       textContent: "", className: "", style: {},
     };
@@ -553,6 +553,26 @@ test("Eye Catcher runtime handles spawning, pickups, pauses and exits", () => {
   assert.equal(activated, buttons[2], "centre activates the persistent highlighted button");
   run("handleEyePodMenuInput('down')");
   assert.deepEqual([...highlighted], [buttons[0]], "selection wraps without duplicates");
+});
+
+test("EyePod can select the artist after Guide and return to Start", () => {
+  const { run, nodes, window } = createGame(undefined, true);
+  const start = nodes.get("#start-button");
+  const guide = nodes.get("#controls-button");
+  const artist = nodes.get(".art-credit a");
+  nodes.get("#controls-overlay").classList.add("hidden");
+  nodes.get("#start-overlay").querySelectorAll = selector =>
+    selector.includes(".art-credit a") ? [start, guide, artist] : [start, guide];
+  const messages = [];
+  window.parent.postMessage = (message, origin) => messages.push([message.type, origin]);
+  run("selectMenuButton(startButton)");
+  run("handleEyePodMenuInput('down')");
+  run("handleEyePodMenuInput('down')");
+  assert.ok(artist.classList.contains("is-eyepod-selected"));
+  run("handleEyePodMenuInput(null, true)");
+  assert.deepEqual(messages, [["eyepod:artist", "https://iainmannix.com"]]);
+  run("handleEyePodMenuInput('down')");
+  assert.ok(start.classList.contains("is-eyepod-selected"));
 });
 
 test("EyePod Back resumes only a game paused by Menu", () => {
