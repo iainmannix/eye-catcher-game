@@ -223,11 +223,7 @@ test("game menus retain their artwork, controls and compact layout", () => {
   assert.match(html, /class="title-art result-title-art ink-art" src="\.\/assets\/eye-catcher-title-ink\.webp"[\s\S]*?class="result-head ink-art" src="\.\/assets\/player-blink-ink\.webp"[\s\S]*?id="play-again-button"[\s\S]*?id="exit-from-result-button"/,
     "result screen has original title, original blink portrait, TRY AGAIN and EXIT in order");
   assert.doesNotMatch(html, /start-eye-art|id="pause-button"/);
-  assert.match(source, /speed: fallingSpeed\(state\.score, \(\) => \.5\)/);
-  assert.match(source, /chooseClearSpawnX\(Math\.random, state\.width, state\.items, clearanceWidth, clearanceHeight\)/);
-  assert.match(source, /rotation: kind === "collectible" \? Math\.random\(\) \* Math\.PI \* 2 : 0/);
   assert.match(source, /context\.rotate\(item\.rotation\)/);
-  assert.match(source, /drift: \(Math\.random\(\) - \.5\) \* 1/);
   assert.match(source, /if \(item\.gesture\) item\.gestureTime \+= delta/);
   assert.doesNotMatch(source, /context\.shadowColor/);
   assert.doesNotMatch(html, /POWERED BY EYEOS/);
@@ -325,13 +321,46 @@ function createGame(clock = () => 0, embedded = false) {
   return { run, context2d, clearedFrames, drawnImages, nodes, document, window: globals.window };
 }
 
+test("resizing keeps active drops in scale with new ones", () => {
+  const { run, nodes } = createGame(() => 1000, true);
+  run("Math.random = () => .5; resetGame()");
+  const item = run("state.items[0]");
+  const originalWidth = item.width;
+  const canvas = nodes.get("#game-canvas");
+  canvas.getBoundingClientRect = () => ({ width: 200, height: 310 });
+  run("resizeCanvas()");
+  assert.equal(item.width, 36 * .65);
+  assert.equal(item.radius, 11 * .65);
+  assert.equal(item.clearanceWidth, item.width * 1.1);
+  assert.equal(item.clearanceHeight, item.height * 1.1);
+  assert.equal(item.x, 65);
+  assert.equal(item.drift, 0);
+  run("state.openingScale = 1; spawnItem(3000); frame(3000)");
+  const eye = run("state.items[1]");
+  assert.equal(eye.width, 25 * .65);
+  assert.equal(eye.rotation, Math.PI);
+  const gap = item.y - eye.y;
+  run("frame(3050)");
+  assert.ok(Math.abs(item.y - eye.y - gap) < 1e-9);
+  canvas.getBoundingClientRect = () => ({ width: 400, height: 620 });
+  run("resizeCanvas()");
+  assert.equal(item.width, originalWidth);
+});
+
 test("blink and shimmer actually change draw frames without changing collision bounds", () => {
   const calls = [];
   const { run, context2d } = createGame();
   context2d.drawImage = (...args) => calls.push(args.slice(1));
-  const render = run("drawItem");
+  run("state.width = 300");
+  const draw = run("drawItem");
+  const sizeItem = run("sizeItem");
+  function render(item, now) {
+    draw(item, now);
+    return [item.width, item.height, item.radius];
+  }
   const item = {kind: "collectible", image: {width: 1008, height: 42}, scale: 1,
     phase: 0, rotation: 0, x: 100, y: 100, gesture: 0, gestureTime: 0};
+  sizeItem(item);
   const bounds = render(item, 0);
   const open = calls.at(-1);
   assert.deepEqual(open.slice(2, 4), [42, 42]);
@@ -353,6 +382,7 @@ test("blink and shimmer actually change draw frames without changing collision b
     assert.deepEqual(calls.at(-1), open, "gesture does not loop");
   }
   item.kind = "time"; item.phase = 0; item.image = {width: 432, height: 48};
+  sizeItem(item);
   const timeBounds = render(item, 0);
   const still = calls.at(-1);
   assert.deepEqual(still.slice(2, 4), [48, 48]);
@@ -361,6 +391,7 @@ test("blink and shimmer actually change draw frames without changing collision b
   assert.ok(calls.at(-1)[0] > still[0], "highlight moves to another baked frame");
   assert.deepEqual(calls.at(-1).slice(1), still.slice(1), "shimmer does not resize the hourglass");
   item.kind = "heart";
+  sizeItem(item);
   const heartBounds = render(item, 0);
   const heartStill = calls.at(-1);
   assert.deepEqual(heartStill.slice(2, 4), [48, 48]);
@@ -369,6 +400,7 @@ test("blink and shimmer actually change draw frames without changing collision b
   assert.ok(calls.at(-1)[0] > heartStill[0], "heart shares the hourglass shimmer");
   assert.deepEqual(calls.at(-1).slice(1), heartStill.slice(1));
   item.kind = "hazard"; item.image = {width: 48, height: 48};
+  sizeItem(item);
   render(item, 0);
   const hazard = calls.at(-1);
   render(item, 1350);
@@ -401,7 +433,7 @@ test("Eye Catcher runtime handles spawning, pickups, pauses and exits", () => {
   assert.ok(run("state.items.length") >= 3, "opening fills the display with spaced drops");
   assert.ok(run("state.items[0].y") >= safeTarget, "leading drop reaches the safe approach zone");
   const leadPosition = run("state.items[0].y");
-  const speed = run("state.items[0].speed");
+  const speed = fallingSpeed(run("state.score"), () => .5);
   now += 1000 / 60;
   run("frame(performance.now())");
   assert.ok(run("state.items[0].y") - leadPosition <= speed / 60 + 0.1,

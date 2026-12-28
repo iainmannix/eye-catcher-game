@@ -76,7 +76,6 @@ const state = {
 
 const images = {};
 
-// Draw filled HUD hearts once from a tiny palette-matched pixel pattern.
 const HEART_ROWS = [
   ".....####.....####.....",
   "...########.########...",
@@ -97,8 +96,7 @@ const HEART_ROWS = [
   "..........###..........",
   "...........#...........",
 ];
-// Reuse the same pixel grid for both filled hearts and transparent outlines.
-// The lost-life sprite only draws rim pixels; its position and size never change.
+
 function makeHeartSprite(outline = false) {
   const sprite = document.createElement("canvas");
   sprite.width = 23;
@@ -115,15 +113,12 @@ function makeHeartSprite(outline = false) {
   }));
   return sprite;
 }
-function makeFullHeart() {
-  return makeHeartSprite(false);
-}
 
-const heartSprite = makeFullHeart();
+const heartSprite = makeHeartSprite();
 const lostHeartSprite = makeHeartSprite(true);
 function makeLifeSlot(lost) {
   const slot = document.createElement("span");
-  slot.className = "heart-slot" + (lost ? " is-lost" : "");
+  slot.className = "heart-slot";
   const sprite = document.createElement("canvas");
   sprite.width = heartSprite.width;
   sprite.height = heartSprite.height;
@@ -244,7 +239,6 @@ function resetGame() {
   const now = performance.now();
   state.lastTimeDrop = state.lastHeartDrop = now;
   state.slowTimeRemainingMs = 0;
-  state.lastSpawn = now;
   state.glitchesSinceEye = 2; // Start with one glitch, then the first eye.
   state.nextHazardVariant = Math.floor(Math.random() * state.hazardCount);
   const opening = openingFallSettings(state.width, state.height);
@@ -295,9 +289,6 @@ function exitToStart() {
   cancelAnimationFrame(state.raf);
   state.mode = "ready";
   state.items = [];
-  // Cancelling the loop doesn't erase the last painted frame. Explicitly
-  // clear it before showing the translucent Start overlay, so no paused
-  // glitches, pickups, or player sprites remain visible behind the menu.
   context.clearRect(0, 0, state.width, state.height);
   field.classList.remove("glitch-hit");
   state.keys.left = false;
@@ -312,7 +303,6 @@ function exitToStart() {
   hideOverlays();
   startOverlay.classList.remove("hidden");
   updateHud();
-  if (launcherOrigin) selectMenuButton(startButton);
   startButton.focus({ preventScroll: true });
 }
 
@@ -325,25 +315,19 @@ function finishGame() {
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
-  // Use iframe/container dimensions, not the parent's window or viewport.
-  // Render a little more detail, capped to protect performance in large embeds.
   const renderScale = Math.min(.65, 1000 / Math.max(1, bounds.width, bounds.height));
   const nextWidth = Math.max(64, Math.round(bounds.width * renderScale));
   const nextHeight = Math.max(60, Math.round(bounds.height * renderScale));
   if (nextWidth === state.width && nextHeight === state.height) return;
   const ratioX = nextWidth / state.width;
   const ratioY = nextHeight / state.height;
-  if (state.width > 1 && state.height > 1) {
-    for (const item of state.items) {
-      item.x *= ratioX;
-      item.y *= ratioY;
-      item.speed *= ratioY;
-      item.drift *= ratioX;
-      item.radius *= Math.min(ratioX, ratioY);
-    }
-  }
   state.width = nextWidth;
   state.height = nextHeight;
+  for (const item of state.items) {
+    item.x *= ratioX;
+    item.y *= ratioY;
+    sizeItem(item);
+  }
   canvas.width = nextWidth;
   canvas.height = nextHeight;
   context.imageSmoothingEnabled = false;
@@ -352,6 +336,26 @@ function resizeCanvas() {
     state.openingScale = opening.scale;
     state.openingTargetY = opening.targetY;
   }
+}
+
+// Clearance includes the extra space a drop needs when it rotates.
+const dropSizes = {
+  hazard: { size: 36, radius: 11, clearance: 1.1 },
+  collectible: { size: 25, radius: 8, clearance: Math.SQRT2 },
+  time: { size: 44, radius: 10, clearance: 1 },
+  heart: { size: 30, radius: 10, clearance: 1 },
+};
+
+function sizeItem(item) {
+  const { kind, image } = item;
+  const scale = item.scale * Math.max(.65, Math.min(1.3, state.width / 300));
+  const { size, radius, clearance } = dropSizes[kind];
+  item.isWord = kind === "hazard" && image.width > image.height * 1.6;
+  item.height = size * scale * (item.isWord ? .65 : 1);
+  item.width = item.isWord ? Math.min(state.width * .58, item.height * image.width / image.height) : item.height;
+  item.radius = radius * scale;
+  item.clearanceWidth = item.width * clearance;
+  item.clearanceHeight = item.height * clearance;
 }
 
 function chooseEyeGesture(random) {
@@ -385,35 +389,24 @@ function spawnItem(now) {
   if (kind === "hazard") {
     state.nextHazardVariant = (state.nextHazardVariant + 1) % state.hazardCount;
   }
-  const scale = itemScale(kind, Math.random);
-  const fieldScale = Math.max(.65, Math.min(1.3, state.width / 300));
-  const image = kind === "hazard" ? images["hazard" + hazardIndex] :
-    images[kind];
-  const displaySize = (kind === "hazard" ? 36 : kind === "time" ? 44 : kind === "heart" ? 30 : 25) * scale * fieldScale;
-  const isWord = kind === "hazard" && image.width > image.height * 1.6;
-  const displayHeight = isWord ? displaySize * .65 : displaySize;
-  const displayWidth = isWord ?
-    Math.min(state.width * .58, displayHeight * image.width / image.height) : displaySize;
-  // Include the full open eye's rotated footprint and the tilted hazards.
-  const clearanceScale = kind === "collectible" ? Math.SQRT2 : kind === "hazard" ? 1.1 : 1;
-  const clearanceWidth = displayWidth * clearanceScale;
-  const clearanceHeight = displayHeight * clearanceScale;
-  const x = chooseClearSpawnX(Math.random, state.width, state.items, clearanceWidth, clearanceHeight);
-  const gesture = kind === "collectible" ? chooseEyeGesture(Math.random) : 0;
-  state.items.push({
-    kind, image, x, y: -20,
-    gesture, gestureTime: gesture ? -.35 - Math.random() * .7 : 0,
-    radius: (kind === "hazard" ? 11 : kind === "collectible" ? 8 : 10) * fieldScale * scale,
-    speed: fallingSpeed(state.score, () => .5),
-    rotation: kind === "collectible" ? Math.random() * Math.PI * 2 : 0,
-    spin: kind === "collectible" ? (Math.random() - .5) * .4 : 0,
-    phase: Math.random() * Math.PI * 2,
-    scale: scale * fieldScale,
-    clearanceWidth, clearanceHeight,
-    drift: (Math.random() - .5) * 1,
-  });
+  const item = {
+    kind,
+    image: kind === "hazard" ? images["hazard" + hazardIndex] : images[kind],
+    scale: itemScale(kind, Math.random),
+    y: -20,
+  };
+  sizeItem(item);
+  item.x = chooseClearSpawnX(Math.random, state.width, state.items, item.clearanceWidth, item.clearanceHeight);
+  item.gesture = kind === "collectible" ? chooseEyeGesture(Math.random) : 0;
+  item.gestureTime = item.gesture ? -.35 - Math.random() * .7 : 0;
+  item.rotation = kind === "collectible" ? Math.random() * Math.PI * 2 : 0;
+  item.spin = kind === "collectible" ? (Math.random() - .5) * .4 : 0;
+  item.phase = Math.random() * Math.PI * 2;
+  item.drift = Math.random() - .5;
+  state.items.push(item);
   state.lastSpawn = now;
 }
+
 function movePlayer(delta) {
   const keyboardDirection = Number(state.keys.right) - Number(state.keys.left);
   if (keyboardDirection) {
@@ -490,14 +483,10 @@ function drawPlayer(now) {
 }
 
 function drawItem(item, now) {
-  const hazard = item.kind === "hazard";
-  const size = (hazard ? 36 : item.kind === "time" ? 44 : item.kind === "heart" ? 30 : 25) * item.scale;
-  const isWord = hazard && item.image.width > item.image.height * 1.6;
-  const height = isWord ? size * .65 : size;
-  const width = isWord ? Math.min(state.width * .58, height * item.image.width / item.image.height) : size;
+  const { width, height } = item;
   context.save();
   context.translate(item.x, item.y);
-  if (hazard) context.rotate(Math.sin(now * .006 + item.phase) * .045);
+  if (item.kind === "hazard") context.rotate(Math.sin(now * .006 + item.phase) * .045);
   else if (item.kind === "collectible") context.rotate(item.rotation);
   const w = Math.round(width), h = Math.round(height);
   const x = Math.round(-width / 2), y = Math.round(-height / 2);
@@ -513,15 +502,11 @@ function drawItem(item, now) {
     context.drawImage(item.image, x, y, w, h);
   }
   context.restore();
-  return { width, height, isWord };
 }
 
 function collect(item) {
   if (item.kind === "collectible") {
-    state.score += 1; // Endless, like Snake: no finish line.
-    // Keep all active objects at one speed as the difficulty ramps up.
-    const speed = fallingSpeed(state.score, () => .5);
-    for (const falling of state.items) falling.speed = speed;
+    state.score += 1;
   } else if (item.kind === "time") {
     state.slowTimeRemainingMs = CONFIG.slowTimeDurationMs;
     state.sparkleUntil = performance.now() + 1600;
@@ -559,23 +544,23 @@ function frame(now) {
     spawnItem(now);
   }
   const timeScale = state.slowTimeRemainingMs > 0 ? CONFIG.slowTimeScale : 1;
-  const fallScale = timeScale * state.openingScale;
+  const fallDistance = fallingSpeed(state.score, () => .5) * delta * timeScale * state.openingScale;
 
   const player = drawPlayer(now);
   const remaining = [];
   for (const item of state.items) {
     if (running) {
-      item.y += item.speed * delta * fallScale;
+      item.y += fallDistance;
       item.x += item.drift * delta * timeScale;
       item.rotation += item.spin * delta * timeScale;
       if (item.gesture) item.gestureTime += delta;
       if (item.x < 7 || item.x > state.width - 7) item.drift *= -1;
     }
-    const bounds = drawItem(item, now);
+    drawItem(item, now);
     const collided = running && player && (
-      bounds.isWord
-        ? Math.abs(item.x - player.x) < bounds.width * .42 + player.radius * .7 &&
-          Math.abs(item.y - player.y) < bounds.height * .4 + player.radius * .7
+      item.isWord
+        ? Math.abs(item.x - player.x) < item.width * .42 + player.radius * .7 &&
+          Math.abs(item.y - player.y) < item.height * .4 + player.radius * .7
         : Math.hypot(item.x - player.x, item.y - player.y) < item.radius + player.radius
     );
     if (collided) collect(item);
