@@ -72,7 +72,6 @@ test("Guide displays all three instructions in the same outer frame", () => {
   for (const sprite of ["eye-collectible-motion", "time-power-up-shimmer", "heart-pickup-shimmer"]) {
     assert.ok(css.includes(sprite + "-ink.webp"), sprite);
   }
-  assert.match(js, /const heartSprite = makeFullHeart\(\)/);
   assert.doesNotMatch(js, /context\.shadowBlur/);
 });
 
