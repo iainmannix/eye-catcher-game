@@ -607,7 +607,7 @@ canvas.addEventListener("pointermove", (event) => {
 
 window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
-  if (key === " " && event.target?.closest?.("button")) return;
+  if (key === " " && event.target?.closest?.("button, a")) return;
   if (startOverlay.inert) {
     if (key === "escape" && !event.repeat) closeGuide();
     return;
@@ -646,6 +646,8 @@ function selectMenuButton(button) {
   button?.classList.add("is-eyepod-selected");
 }
 
+const menuItemSelector = "button:not(:disabled), .art-credit a";
+
 function handleEyePodMenuInput(direction, select = false) {
   if (select && state.mode === "running") {
     pauseGame();
@@ -654,7 +656,7 @@ function handleEyePodMenuInput(direction, select = false) {
   const visibleOverlay = [controlsOverlay, startOverlay, pauseOverlay, gameOverOverlay]
     .find(element => !element.classList.contains("hidden"));
   if (!visibleOverlay) return;
-  const buttons = [...visibleOverlay.querySelectorAll("button:not(:disabled)")];
+  const buttons = [...visibleOverlay.querySelectorAll(menuItemSelector)];
   if (!buttons.length) return;
   const current = buttons.indexOf(selectedMenuButton);
   if (select) {
@@ -706,9 +708,14 @@ document.querySelector("#controls-button").addEventListener("click", () => {
 });
 document.querySelector("#close-controls-button").addEventListener("click", closeGuide);
 if (launcherOrigin) {
+  document.querySelector(".art-credit a").addEventListener("click", event => {
+    event.preventDefault();
+    window.parent.postMessage({ type: "eyepod:artist" }, launcherOrigin);
+  });
   const trackMenuSelection = (event) => {
-    const button = event.target.closest?.(".overlay button:not(:disabled)");
-    if (button && !button.closest(".overlay").classList.contains("hidden") && !button.closest(".overlay").inert) selectMenuButton(button);
+    const button = event.target.closest?.(menuItemSelector);
+    const overlay = button?.closest(".overlay");
+    if (overlay && !overlay.classList.contains("hidden") && !overlay.inert) selectMenuButton(button);
   };
   document.addEventListener("focusin", trackMenuSelection);
   document.addEventListener("pointerover", trackMenuSelection);
