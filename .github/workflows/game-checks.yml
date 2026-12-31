@@ -85,7 +85,6 @@ jobs:
           assert.doesNotMatch(js, /pendingTimePowerUps|score % 15/);
           assert.match(js, /state\.slowTimeRemainingMs = CONFIG\.slowTimeDurationMs/);
           assert.match(js, /state\.sparkleUntil = performance\.now\(\) \+ 1600/);
-          const wordFn = js.match(/function makeWordGlitch\(word\) \{([\s\S]*?)\n\}/)?.[1];
-          assert.ok(wordFn);
-          assert.doesNotMatch(wordFn, /fillRect\(/, 'Letter sprites are transparent');
+          const glitches = readFileSync("public/assets/glitches-ink.webp");
+          assert.ok(glitches.readUInt32LE(21) & (1 << 28), 'Glitch sprites have transparency');
           NODE
