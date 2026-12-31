@@ -69,7 +69,6 @@ const state = {
   openingTargetY: 0,
   glitchesSinceEye: 2,
   nextHazardVariant: 0,
-  hazardCount: ART.hazards.length,
   nextBlinkAt: 0,
   blinkUntil: 0,
 };
@@ -145,27 +144,7 @@ function loadImage(source) {
   });
 }
 
-const glitchFont = '700 24px "EyePod Pixel"';
-
-function makeWordGlitch(word) {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  ctx.font = glitchFont;
-  const width = Math.ceil(ctx.measureText(word).width) + 8;
-  canvas.width = width;
-  canvas.height = 24;
-  ctx.font = glitchFont;
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#783d63";
-  ctx.fillText(word, 4, 12);
-  return canvas;
-}
-
-async function loadWordGlitches() {
-  if (!document.fonts?.load) return [];
-  await document.fonts.load(glitchFont);
-  return ART.glitchWords.map(makeWordGlitch);
-}
+const hazardCount = 5;
 
 async function loadArt() {
   const entries = [
@@ -174,25 +153,18 @@ async function loadArt() {
     ["collectible", ART.collectible],
     ["time", ART.slowTime],
     ["heart", ART.heart],
-    ...ART.hazards.map((source, index) => ["hazard" + index, source]),
+    ["hazard", ART.hazard],
   ];
-  // Start can render while the font loads.
-  const wordGlitches = loadWordGlitches().catch(() => []);
   const loaded = await Promise.all(entries.map(async ([key, source]) => {
     const image = await loadImage(source);
     return [key, image];
   }));
   Object.assign(images, Object.fromEntries(loaded));
-  state.hazardCount = ART.hazards.length;
   state.mode = "ready";
   state.nextBlinkAt = performance.now() + 1800;
   startButton.disabled = false;
   startButton.textContent = "START";
   if (launcherOrigin && !startOverlay.inert) selectMenuButton(startButton);
-  void wordGlitches.then(words => {
-    words.forEach((sprite, index) => { images["hazard" + (ART.hazards.length + index)] = sprite; });
-    state.hazardCount = ART.hazards.length + words.length;
-  });
 }
 
 function hideOverlays() {
@@ -240,7 +212,7 @@ function resetGame() {
   state.lastTimeDrop = state.lastHeartDrop = now;
   state.slowTimeRemainingMs = 0;
   state.glitchesSinceEye = 2; // Start with one glitch, then the first eye.
-  state.nextHazardVariant = Math.floor(Math.random() * state.hazardCount);
+  state.nextHazardVariant = Math.floor(Math.random() * hazardCount);
   const opening = openingFallSettings(state.width, state.height);
   state.openingScale = opening.scale;
   state.openingTargetY = opening.targetY;
@@ -347,12 +319,9 @@ const dropSizes = {
 };
 
 function sizeItem(item) {
-  const { kind, image } = item;
   const scale = item.scale * Math.max(.65, Math.min(1.3, state.width / 300));
-  const { size, radius, clearance } = dropSizes[kind];
-  item.isWord = kind === "hazard" && image.width > image.height * 1.6;
-  item.height = size * scale * (item.isWord ? .65 : 1);
-  item.width = item.isWord ? Math.min(state.width * .58, item.height * image.width / image.height) : item.height;
+  const { size, radius, clearance } = dropSizes[item.kind];
+  item.width = item.height = size * scale;
   item.radius = radius * scale;
   item.clearanceWidth = item.width * clearance;
   item.clearanceHeight = item.height * clearance;
@@ -385,16 +354,16 @@ function spawnItem(now) {
   else if (kind === "collectible") state.glitchesSinceEye = 0;
   else state.glitchesSinceEye += 1;
 
-  const hazardIndex = state.nextHazardVariant;
-  if (kind === "hazard") {
-    state.nextHazardVariant = (state.nextHazardVariant + 1) % state.hazardCount;
-  }
   const item = {
     kind,
-    image: kind === "hazard" ? images["hazard" + hazardIndex] : images[kind],
+    image: images[kind],
     scale: itemScale(kind, Math.random),
     y: -20,
   };
+  if (kind === "hazard") {
+    item.row = state.nextHazardVariant;
+    state.nextHazardVariant = (item.row + 1) % hazardCount;
+  }
   sizeItem(item);
   item.x = chooseClearSpawnX(Math.random, state.width, state.items, item.clearanceWidth, item.clearanceHeight);
   item.gesture = kind === "collectible" ? chooseEyeGesture(Math.random) : 0;
@@ -490,16 +459,17 @@ function drawItem(item, now) {
   else if (item.kind === "collectible") context.rotate(item.rotation);
   const w = Math.round(width), h = Math.round(height);
   const x = Math.round(-width / 2), y = Math.round(-height / 2);
-  const phase = (now / 1500 + item.phase / (Math.PI * 2)) % 1;
   if (item.kind === "collectible") {
     const step = Math.floor(item.gestureTime / (item.gesture === 1 ? .035 : .09));
     const frame = item.gesture && step >= 0 && step < (item.gesture === 1 ? 7 : 8) ? item.gesture + step : 0;
     context.drawImage(item.image, frame * 42, 0, 42, 42, x, y, w, h);
   } else if (item.kind === "time" || item.kind === "heart") {
+    const phase = (now / 1500 + item.phase / (Math.PI * 2)) % 1;
     const frame = Math.max(0, Math.floor(phase * 13) - 4);
     context.drawImage(item.image, frame * 48, 0, 48, 48, x, y, w, h);
   } else {
-    context.drawImage(item.image, x, y, w, h);
+    const frame = (Math.floor(now / 100) + item.row * 3) % 12;
+    context.drawImage(item.image, frame * 32, item.row * 32, 32, 32, x, y, w, h);
   }
   context.restore();
 }
@@ -557,12 +527,8 @@ function frame(now) {
       if (item.x < 7 || item.x > state.width - 7) item.drift *= -1;
     }
     drawItem(item, now);
-    const collided = running && player && (
-      item.isWord
-        ? Math.abs(item.x - player.x) < item.width * .42 + player.radius * .7 &&
-          Math.abs(item.y - player.y) < item.height * .4 + player.radius * .7
-        : Math.hypot(item.x - player.x, item.y - player.y) < item.radius + player.radius
-    );
+    const collided = running && player &&
+      Math.hypot(item.x - player.x, item.y - player.y) < item.radius + player.radius;
     if (collided) collect(item);
     else if (item.y < state.height + 24) remaining.push(item);
     if (state.mode !== "running") break;

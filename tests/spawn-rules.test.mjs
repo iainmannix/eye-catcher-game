@@ -230,17 +230,12 @@ test("game menus retain their artwork, controls and compact layout", () => {
   assert.doesNotMatch(source, /document\.querySelector\("\.start-player-art"\)\.src = images\.playerOpen/);
   assert.match(source, /const renderScale = Math\.min\(\.65/);
   assert.doesNotMatch(source, /pendingTimePowerUps|score % 15/);
-  const wordFn = source.match(/function makeWordGlitch\(word\) \{([\s\S]*?)\n\}/)?.[1];
-  assert.ok(wordFn, "Word sprite helper exists");
-  assert.doesNotMatch(wordFn, /fillRect\(/, "Word glitches must have transparent backgrounds");
   assert.match(html, />GUIDE<\/button>/);
   assert.match(html, /class="guide-title-art ink-art" src="\.\/assets\/eye-catcher-title-ink\.webp"/);
   assert.match(html, /id="close-controls-button"/);
   assert.doesNotMatch(html, /id="controls-title"|class="menu-controls"|<dt>/);
   assert.doesNotMatch(html, /Pick up where you left off|READY TO PLAY\?/);
   const css = readFileSync("public/styles.css", "utf8");
-  assert.match(source, /document\.fonts\.load\(glitchFont\)/);
-  assert.match(source, /const glitchFont = '700 24px "EyePod Pixel"'/);
   const stackedMenus = css.match(/(?:^|\n)\.menu-actions \{([^}]*)\}/)?.[1];
   assert.ok(stackedMenus, "menu controls share one layout rule");
   assert.match(stackedMenus, /display: grid;/);
@@ -308,7 +303,7 @@ function createGame(clock = () => 0, embedded = false) {
     ART: {
       playerOpen: "player.webp", playerBlink: "blink.webp",
       collectible: "eye.webp", slowTime: "hourglass.webp", heart: "heart.webp",
-      hazards: ["at.webp", "404.webp", "symbols.webp"], glitchWords: ["OVFLW", "ÉRRØR"],
+      hazard: "glitches.webp",
     },
     CONFIG: { startingLives: 3,
       slowTimeDurationMs: 12000, slowTimeScale: 0.5 },
@@ -317,7 +312,7 @@ function createGame(clock = () => 0, embedded = false) {
   vm.createContext(globals);
   vm.runInContext(source.replace(/^import .*;\s*$/gm, ""), globals);
   const run = expression => vm.runInContext(expression, globals);
-  run("images.collectible = 'eye'; images.hazard0 = 'at'; images.hazard1 = '404'; images.hazard2 = 'symbols'");
+  run("images.collectible = 'eye'; images.hazard = 'glitches'");
   return { run, context2d, clearedFrames, drawnImages, nodes, document, window: globals.window };
 }
 
@@ -347,7 +342,7 @@ test("resizing keeps active drops in scale with new ones", () => {
   assert.equal(item.width, originalWidth);
 });
 
-test("blink and shimmer actually change draw frames without changing collision bounds", () => {
+test("blinks, shimmers and glitch cycles keep the same collision bounds", () => {
   const calls = [];
   const { run, context2d } = createGame();
   context2d.drawImage = (...args) => calls.push(args.slice(1));
@@ -399,12 +394,19 @@ test("blink and shimmer actually change draw frames without changing collision b
   assert.deepEqual(render(item, 900), heartBounds);
   assert.ok(calls.at(-1)[0] > heartStill[0], "heart shares the hourglass shimmer");
   assert.deepEqual(calls.at(-1).slice(1), heartStill.slice(1));
-  item.kind = "hazard"; item.image = {width: 48, height: 48};
+
+  item.kind = "hazard";
+  item.row = 2;
+  item.image = { width: 384, height: 160 };
   sizeItem(item);
-  render(item, 0);
-  const hazard = calls.at(-1);
-  render(item, 1350);
-  assert.deepEqual(calls.at(-1), hazard, "hazards do not use reward animation frames");
+  const boundsBefore = render(item, 0);
+  const first = calls.at(-1);
+  assert.deepEqual(first.slice(0, 4), [192, 64, 32, 32]);
+  assert.deepEqual(first.slice(-2), [36, 36]);
+  assert.deepEqual(render(item, 100), boundsBefore);
+  assert.equal(calls.at(-1)[0], first[0] + 32);
+  render(item, 1200);
+  assert.deepEqual(calls.at(-1), first, "plum cycle loops after twelve frames");
 });
 
 test("Eye Catcher runtime handles spawning, pickups, pauses and exits", () => {
@@ -443,13 +445,14 @@ test("Eye Catcher runtime handles spawning, pickups, pauses and exits", () => {
   for (let i = 0; i < 40; i++) {
     now += 1501;
     run("state.items = []; spawnItem(performance.now())");
-    types.push(run("state.items.at(-1).kind"));
-    variants.push(run("state.items.at(-1).image"));
+    const item = run("state.items.at(-1)");
+    types.push(item.kind);
+    if (item.kind === "hazard") variants.push(item.row);
   }
   assert.equal(types.filter(type => type === "collectible").length, 10);
   assert.equal(types.filter(type => type === "hazard").length, 30);
   assert.ok(types.every(type => type === "hazard" || type === "collectible"));
-  assert.deepEqual(new Set(variants), new Set(["eye", "at", "404", "symbols"]));
+  assert.deepEqual(new Set(variants), new Set([0, 1, 2, 3, 4]));
   assert.ok(run("state.items[0].x") > 0 && run("state.items[0].x") < run("state.width"),
     "drops use varied positions across the field");
 

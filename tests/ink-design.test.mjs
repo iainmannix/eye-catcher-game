@@ -18,7 +18,6 @@ test("single paper-and-plum game style works with EyePod layout", () => {
 test("game artwork uses the published sprites and animation strips", () => {
   const staticSprites = [
     "eye-catcher-title", "eye-catcher-splash", "player-open", "player-blink",
-    "glitch-at", "glitch-404", "glitch-symbols",
   ];
   for (const name of [...staticSprites, "eye-collectible", "time-power-up"]) {
     const source = readFileSync(new URL(`../assets/${name}.webp`, import.meta.url));
@@ -31,10 +30,11 @@ test("game artwork uses the published sprites and animation strips", () => {
     if (name.startsWith("eye-catcher") || name === "player-blink") assert.ok(html.includes(file), file);
     if (!name.startsWith("eye-catcher")) assert.ok(config.includes(file), file);
   }
-  for (const [name, size, frames] of [
+  for (const [name, size, frames, rows = 1] of [
     ["time-power-up-shimmer", 48, 9],
     ["heart-pickup-shimmer", 48, 9],
     ["eye-collectible-motion", 42, 24],
+    ["glitches", 32, 12, 5],
   ]) {
     const file = `${name}-ink.webp`;
     assert.ok(config.includes(file), file);
@@ -44,7 +44,7 @@ test("game artwork uses the published sprites and animation strips", () => {
     assert.ok(strip.length > 100 && strip.length < 20000, file);
     const dimensions = strip.readUInt32LE(21);
     assert.equal((dimensions & 0x3fff) + 1, size * frames, file);
-    assert.equal(((dimensions >>> 14) & 0x3fff) + 1, size, file);
+    assert.equal(((dimensions >>> 14) & 0x3fff) + 1, size * rows, file);
   }
   assert.doesNotMatch(js, /ditherOriginalAsset|INK_BAYER|INK_TONES|inkFamily|pixelate\(|makeInkSprite|prepareScreenInkArtwork|toDataURL|getImageData|putImageData/);
   assert.doesNotMatch(html, /data-ink-source|data-ink-ready/);

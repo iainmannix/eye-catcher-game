@@ -11,10 +11,5 @@ export const ART = {
   collectible: "./assets/eye-collectible-motion-ink.webp",
   slowTime: "./assets/time-power-up-shimmer-ink.webp",
   heart: "./assets/heart-pickup-shimmer-ink.webp",
-  hazards: [
-    "./assets/glitch-at-ink.webp",
-    "./assets/glitch-404-ink.webp",
-    "./assets/glitch-symbols-ink.webp",
-  ],
-  glitchWords: ["OVFLW", "ÉRRØR"],
+  hazard: "./assets/glitches-ink.webp",
 };
